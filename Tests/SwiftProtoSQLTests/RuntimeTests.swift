@@ -17,6 +17,25 @@ final class RuntimeTests: XCTestCase {
     value.phone = "123"
     return value
   }
+  func testImageRestoresAnInMemoryDatabase() throws {
+    // No image yet (a first launch) is a new database.
+    XCTAssertNoThrow(try SQLiteDriver(image: Data()).executeSync(SQLStatement("SELECT 1")))
+    let first = try SQLiteDriver()
+    let repo = Example_Account.Repository(driver: first)
+    try repo.createTableSync()
+    try repo.insertSync(account("alice"))
+    try repo.insertSync(account("bob"))
+    let image = try first.image()
+    try first.close()
+    XCTAssertFalse(image.isEmpty)
+    // A restored database carries on: the rows are there, and it takes more.
+    let second = try SQLiteDriver(image: image)
+    defer { try? second.close() }
+    let restored = Example_Account.Repository(driver: second)
+    XCTAssertEqual(try restored.findSync(id: "alice"), account("alice"))
+    try restored.insertSync(account("carol"))
+    XCTAssertEqual(try restored.selectSync().map(\.id), ["alice", "bob", "carol"])
+  }
   func testSyncCRUDAndLosslessPayload() throws {
     let driver = try SQLiteDriver()
     defer { try? driver.close() }

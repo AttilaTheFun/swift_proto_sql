@@ -28,11 +28,78 @@ swift_interop_hint(
     module_name = "CSQLite",
 )
 
+# SQLite: the system's on Apple platforms; everywhere else (Linux, Android,
+# Windows, WebAssembly) the amalgamation built from source, so a client needs
+# nothing installed and every platform runs the same SQLite.
+config_setting(
+    name = "macos",
+    constraint_values = ["@platforms//os:macos"],
+)
+
+config_setting(
+    name = "ios",
+    constraint_values = ["@platforms//os:ios"],
+)
+
+config_setting(
+    name = "wasi",
+    constraint_values = ["@platforms//os:wasi"],
+)
+
+genrule(
+    name = "sqlite_amalgamation",
+    srcs = [
+        "@sqlite3//:sqlite3.c",
+        "@sqlite3//:sqlite3.h",
+    ],
+    outs = [
+        "bundled/sqlite3.c",
+        "bundled/sqlite3.h",
+    ],
+    cmd = "cp $(location @sqlite3//:sqlite3.c) $(RULEDIR)/bundled/sqlite3.c && cp $(location @sqlite3//:sqlite3.h) $(RULEDIR)/bundled/sqlite3.h",
+)
+
+cc_library(
+    name = "sqlite_bundled",
+    srcs = ["bundled/sqlite3.c"],
+    hdrs = ["bundled/sqlite3.h"],
+    copts = ["-w"],
+    includes = ["bundled"],
+    linkopts = select({
+        "@platforms//os:linux": [
+            "-lpthread",
+            "-ldl",
+            "-lm",
+        ],
+        "//conditions:default": [],
+    }),
+    local_defines = select({
+        # One thread, no dlopen, no shared memory for a write-ahead log.
+        ":wasi": [
+            "SQLITE_THREADSAFE=0",
+            "SQLITE_OMIT_LOAD_EXTENSION=1",
+            "SQLITE_OMIT_WAL=1",
+            "SQLITE_MAX_MMAP_SIZE=0",
+            "SQLITE_OMIT_SHARED_CACHE=1",
+        ],
+        "//conditions:default": ["SQLITE_OMIT_LOAD_EXTENSION=1"],
+    }),
+)
+
 cc_library(
     name = "CSQLite",
     hdrs = ["Sources/CSQLite/shim.h"],
     aspect_hints = [":CSQLiteInterop"],
-    linkopts = ["-lsqlite3"],
+    linkopts = select({
+        ":ios": ["-lsqlite3"],
+        ":macos": ["-lsqlite3"],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        ":ios": [],
+        ":macos": [],
+        "//conditions:default": [":sqlite_bundled"],
+    }),
 )
 
 swift_library(

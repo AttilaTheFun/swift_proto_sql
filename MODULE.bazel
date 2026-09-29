@@ -8,6 +8,10 @@ bazel_dep(name = "rules_swift_package_manager", version = "1.25.0")
 bazel_dep(name = "apple_support", version = "2.8.4")
 bazel_dep(name = "rules_cc", version = "0.2.20")
 bazel_dep(name = "protobuf", version = "34.0.bcr.1")
+bazel_dep(name = "platforms", version = "1.0.0")
+
+# SQLite's amalgamation, for the platforms that have no system SQLite.
+bazel_dep(name = "sqlite3", version = "3.53.4")
 
 swift_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
 swift_deps.from_package(

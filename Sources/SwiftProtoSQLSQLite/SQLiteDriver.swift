@@ -1,14 +1,30 @@
 import CSQLite
-import Dispatch
 import Foundation
 import SwiftProtoSQL
 
+#if canImport(Dispatch)
+  import Dispatch
+#endif
+
 /// One connection protected by a serial queue. Async operations run on that queue,
 /// never blocking a Swift cooperative executor. All pointer access stays on the queue.
+///
+/// Where there is no Dispatch (single-threaded WebAssembly), there is one thread and
+/// nothing to serialize: operations run where they are called.
 public final class SQLiteDriver: SynchronousDatabaseDriver, @unchecked Sendable {
   public let dialect = SQLDialect.sqlite
-  private let queue = DispatchQueue(label: "swift_proto_sql.sqlite")
+  #if canImport(Dispatch)
+    private let queue = DispatchQueue(label: "swift_proto_sql.sqlite")
+  #endif
   private var connection: OpaquePointer?
+
+  private func serialized<T>(_ body: () throws -> T) rethrows -> T {
+    #if canImport(Dispatch)
+      return try queue.sync(execute: body)
+    #else
+      return try body()
+    #endif
+  }
 
   public init(path: String = ":memory:", busyTimeoutMilliseconds: Int32 = 5_000) throws {
     var handle: OpaquePointer?
@@ -26,7 +42,7 @@ public final class SQLiteDriver: SynchronousDatabaseDriver, @unchecked Sendable 
 
   /// Closing waits for earlier queued operations. Later operations throw `.closed`.
   public func close() throws {
-    try queue.sync {
+    try serialized {
       guard let connection else { return }
       let code = sqlite3_close(connection)
       guard code == SQLITE_OK else { throw error(code) }
@@ -34,12 +50,51 @@ public final class SQLiteDriver: SynchronousDatabaseDriver, @unchecked Sendable 
     }
   }
   public func executeSync(_ statement: SQLStatement) throws -> [SQLRow] {
-    try queue.sync { try executeLocked(statement) }
+    try serialized { try executeLocked(statement) }
   }
   public func execute(_ statement: SQLStatement) async throws -> [SQLRow] {
     try Task.checkCancellation()
-    return try await withCheckedThrowingContinuation { continuation in
-      queue.async { continuation.resume(with: Result { try self.executeLocked(statement) }) }
+    #if canImport(Dispatch)
+      return try await withCheckedThrowingContinuation { continuation in
+        queue.async { continuation.resume(with: Result { try self.executeLocked(statement) }) }
+      }
+    #else
+      return try executeLocked(statement)
+    #endif
+  }
+
+  /// The whole database as one image (SQLite's own file format): what a host without
+  /// a file system keeps in its own storage — a browser, say — and hands back to
+  /// `init(image:)` the next time.
+  public func image() throws -> Data {
+    try serialized {
+      guard let connection else { throw SQLError.closed }
+      var size: sqlite3_int64 = 0
+      guard let bytes = sqlite3_serialize(connection, "main", &size, 0) else {
+        // An empty database has no pages yet.
+        return Data()
+      }
+      defer { sqlite3_free(bytes) }
+      return Data(bytes: bytes, count: Int(size))
+    }
+  }
+
+  /// An in-memory database restored from `image()`'s bytes (empty bytes: a new one).
+  public convenience init(image: Data, busyTimeoutMilliseconds: Int32 = 5_000) throws {
+    try self.init(path: ":memory:", busyTimeoutMilliseconds: busyTimeoutMilliseconds)
+    guard !image.isEmpty else { return }
+    try serialized {
+      guard let connection else { throw SQLError.closed }
+      // SQLite takes ownership of a buffer from its own allocator and may grow it.
+      guard let buffer = sqlite3_malloc64(UInt64(image.count)) else {
+        throw SQLError.database(code: SQLITE_NOMEM, message: "Out of memory")
+      }
+      image.copyBytes(to: buffer.assumingMemoryBound(to: UInt8.self), count: image.count)
+      let code = sqlite3_deserialize(
+        connection, "main", buffer.assumingMemoryBound(to: UInt8.self),
+        sqlite3_int64(image.count), sqlite3_int64(image.count),
+        UInt32(SQLITE_DESERIALIZE_FREEONCLOSE | SQLITE_DESERIALIZE_RESIZEABLE))
+      guard code == SQLITE_OK else { throw error(code) }
     }
   }
   private func error(_ code: Int32) -> SQLError {
