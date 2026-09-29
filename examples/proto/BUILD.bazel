@@ -1,0 +1,66 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_swift//proto:swift_proto_compiler.bzl", "swift_proto_compiler")
+load("@rules_swift//proto:swift_proto_library.bzl", "swift_proto_library")
+
+package(default_visibility = ["//visibility:public"])
+
+proto_library(
+    name = "todo_proto",
+    srcs = ["todo.proto"],
+    deps = ["@swift_proto_sql//proto/swift_proto_sql:options_proto"],
+)
+
+proto_library(
+    name = "local_proto",
+    srcs = ["local.proto"],
+    deps = [
+        ":todo_proto",
+        "@swift_proto_sql//proto/swift_proto_sql:options_proto",
+    ],
+)
+
+swift_proto_compiler(
+    name = "grpc2",
+    plugin = "@swiftpkg_grpc_swift_protobuf//:protoc-gen-grpc-swift-2",
+    plugin_name = "grpc-swift-2",
+    plugin_option_allowlist = [
+        "Visibility",
+        "FileNaming",
+    ],
+    plugin_options = {"Visibility": "Public"},
+    suffixes = [".grpc.swift"],
+    deps = [
+        "@swiftpkg_grpc_swift_2//:GRPCCore",
+        "@swiftpkg_grpc_swift_protobuf//:GRPCProtobuf",
+    ],
+)
+
+swift_proto_library(
+    name = "wire",
+    compilers = [
+        "@swift_proto_sql//proto/compilers:swift",
+        "@swift_proto_sql//proto/compilers:sql_async",
+        ":grpc2",
+    ],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "TodoProtocol",
+    protos = [":todo_proto"],
+)
+
+swift_proto_library(
+    name = "local",
+    compilers = [
+        "@swift_proto_sql//proto/compilers:swift",
+        "@swift_proto_sql//proto/compilers:sql_both",
+    ],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "TodoLocalProtocol",
+    protos = [":local_proto"],
+    deps = [":wire"],
+)

@@ -1,0 +1,67 @@
+module(
+    name = "swift_proto_sql_examples",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "swift_proto_sql", version = "0.1.0")
+local_path_override(
+    module_name = "swift_proto_sql",
+    path = "..",
+)
+
+bazel_dep(name = "rules_swift", version = "4.1.2")
+bazel_dep(name = "rules_swift_package_manager", version = "1.25.0")
+bazel_dep(name = "apple_support", version = "2.8.4")
+bazel_dep(name = "rules_cc", version = "0.2.20")
+bazel_dep(name = "rules_apple", version = "4.5.3", repo_name = "build_bazel_rules_apple")
+bazel_dep(name = "protobuf", version = "34.0.bcr.1")
+bazel_dep(name = "rules_oci", version = "2.2.7")
+bazel_dep(name = "rules_license", version = "1.0.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_pkg", version = "1.1.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
+
+swift_deps = use_extension("//third_party:extensions.bzl", "swift_deps")
+swift_deps.from_package(
+    resolved = "//third_party:Package.resolved",
+    swift = "//third_party:Package.swift",
+)
+use_repo(swift_deps, "swift_package", "swiftpkg_grpc_swift_2", "swiftpkg_grpc_swift_nio_transport", "swiftpkg_grpc_swift_protobuf", "swiftpkg_postgres_nio", "swiftpkg_swift_protobuf")
+
+# Redirect the library's entry-point packages to this unified graph. Their
+# transitive NIO/Crypto dependencies then share the gRPC graph automatically.
+library_deps = use_extension("@rules_swift_package_manager//:extensions.bzl", "swift_deps")
+use_repo(library_deps, library_postgres_nio = "swiftpkg_postgres_nio", library_swift_package = "swift_package", library_swift_protobuf = "swiftpkg_swift_protobuf")
+
+override_repo(
+    library_deps,
+    swiftpkg_postgres_nio = "swiftpkg_postgres_nio",
+    swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf",
+)
+
+inject_repo(
+    swift_deps,
+    build_bazel_rules_swift = "rules_swift",
+)
+
+oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+oci.pull(
+    name = "swift_runtime",
+    digest = "sha256:902629f52f4f59b4cda4eda79572275ae43141a35b54e4ac744f03d5ee43cb62",
+    image = "docker.io/library/swift",
+    platforms = [
+        "linux/arm64",
+        "linux/amd64",
+    ],
+)
+oci.pull(
+    name = "postgres_image",
+    digest = "sha256:ac74e8c63c516b1f81fbaaede0663981399f80e42369431136b2455557f8547b",
+    image = "docker.io/library/postgres",
+    platforms = [
+        "linux/arm64",
+        "linux/amd64",
+    ],
+)
+use_repo(oci, "postgres_image", "postgres_image_linux_amd64", "postgres_image_linux_arm64", "swift_runtime", "swift_runtime_linux_amd64", "swift_runtime_linux_arm64")

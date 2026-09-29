@@ -19,5 +19,5 @@ for fixture in account async_account sync_account naming; do
         --plugin="protoc-gen-swift=$swift_plugin" --plugin="protoc-gen-swift-sql=$sql_plugin" \
         --swift_out=Tests/SwiftProtoSQLTests --swift_opt=Visibility=Public,FileNaming=DropPath \
         --swift-sql_out=Tests/SwiftProtoSQLTests --swift-sql_opt="API=$mode,FileNaming=DropPath" \
-        "examples/$fixture.proto"
+        "Tests/Fixtures/$fixture.proto"
 done

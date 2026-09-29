@@ -9,9 +9,9 @@ swift_test(
     ],
     deps = [
         "//:SwiftProtoSQLSQLite",
-        "//examples:account",
-        "//examples:async_account",
-        "//examples:naming",
-        "//examples:sync_account",
+        "//Tests/Fixtures:account",
+        "//Tests/Fixtures:async_account",
+        "//Tests/Fixtures:naming",
+        "//Tests/Fixtures:sync_account",
     ],
 )

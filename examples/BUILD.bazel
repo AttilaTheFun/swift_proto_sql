@@ -1,69 +1,21 @@
-load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_swift//proto:swift_proto_library.bzl", "swift_proto_library")
-load("//:defs.bzl", "swift_proto_sql_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
-proto_library(
-    name = "account_proto",
-    srcs = ["account.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
+package(default_visibility = ["//visibility:public"])
+
+sh_binary(
+    name = "build_images",
+    srcs = ["tools/build-images.sh"],
+    tags = ["manual"],
 )
 
-swift_proto_library(
-    name = "account",
-    compilers = [
-        "//proto/compilers:swift",
-        "//proto/compilers:sql_both",
-    ],
-    copts = [
-        "-swift-version",
-        "6",
-    ],
-    module_name = "AccountProto",
-    protos = [":account_proto"],
-    visibility = ["//visibility:public"],
+sh_binary(
+    name = "compose",
+    srcs = ["tools/compose.sh"],
+    tags = ["manual"],
 )
 
-[proto_library(
-    name = mode + "_account_proto",
-    srcs = [mode + "_account.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
-) for mode in [
-    "async",
-    "sync",
-]]
-
-[swift_proto_library(
-    name = mode + "_account",
-    compilers = [
-        "//proto/compilers:swift",
-        "//proto/compilers:sql_" + mode,
-    ],
-    copts = [
-        "-swift-version",
-        "6",
-    ],
-    module_name = mode.capitalize() + "AccountProto",
-    protos = [":" + mode + "_account_proto"],
-    visibility = ["//visibility:public"],
-) for mode in [
-    "async",
-    "sync",
-]]
-
-proto_library(
-    name = "naming_proto",
-    srcs = ["naming.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
-)
-
-swift_proto_sql_library(
-    name = "naming",
-    api = "both",
-    copts = [
-        "-swift-version",
-        "6",
-    ],
-    module_name = "NamingProto",
-    protos = [":naming_proto"],
-    visibility = ["//visibility:public"],
+sh_binary(
+    name = "e2e",
+    srcs = ["tools/e2e.sh"],
+    tags = ["manual"],
 )

@@ -2,3 +2,4 @@
 .swiftpm/
 bazel-*
 .DS_Store
+examples/artifacts/

@@ -234,3 +234,11 @@ with `--test_env=NAME`. The integration test recreates `async_accounts` in datab
 `postgres`; only point it at a disposable test database. Without a port, it skips
 that test. SQLite, generator, naming, optional-presence, unknown-field, concurrent
 access, and compile-failure checks do not require a server.
+
+## Synced todo application
+
+The independent [examples module](examples/README.md) contains a working todo app:
+a Podman Compose PostgreSQL + Swift gRPC 2 backend built with `rules_oci`, a CLI,
+and a signed SwiftUI iOS client. Both clients share a durable SQLite outbox and
+revision-based sync engine. Run `cd examples && bazel run //:e2e` for the real
+container integration test; see its README for setup and phone installation.
