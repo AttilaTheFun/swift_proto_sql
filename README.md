@@ -1,5 +1,8 @@
 # swift_proto_sql
 
+Part of [Isomer](../README.md), and usable on its own: a Bazel module in the
+`swift_proto_sql/` directory of the isomer repository.
+
 Typed SQL CRUD repositories generated from annotated protobuf messages for Swift 6.
 This Bazel module uses `rules_swift`, `rules_swift_package_manager`, and
 **SwiftProtobufPluginLibrary**. SQLite supports synchronous and asynchronous APIs;
@@ -32,9 +35,10 @@ serialized payload. SQL identifiers are validated at generation time.
 
 ## Bazel
 
-Requires Bazel 9.1.1 (see `.bazelversion`), Swift 6.2 or newer, and SQLite headers
-and library. On macOS, use Xcode; on Linux, install a Swift toolchain and
-`libsqlite3-dev`, and invoke Bazel with `CC=clang` (rules_swift requires a Clang
+Requires Bazel 9.1.1 (see `.bazelversion`) and Swift 6.2 or newer. SQLite is the
+system's on Apple platforms and built from the amalgamation everywhere else (Linux,
+Android, Windows, WebAssembly), so nothing needs installing. On macOS, use Xcode; on
+Linux, install a Swift toolchain and invoke Bazel with `CC=clang` (rules_swift requires a Clang
 C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
 Dependencies are pinned in `MODULE.bazel`, `MODULE.bazel.lock`, and `Package.resolved`.
 
@@ -45,9 +49,11 @@ using a commit from this repository (Git must be authenticated):
 bazel_dep(name = "swift_proto_sql", version = "0.1.0")
 git_override(
     module_name = "swift_proto_sql",
-    remote = "https://github.com/AttilaTheFun/swift_proto_sql.git",
+    remote = "https://github.com/AttilaTheFun/isomer.git",
+    strip_prefix = "swift_proto_sql",
     commit = "<pinned commit>",
 )
+bazel_dep(name = "sqlite3", version = "3.53.4")
 bazel_dep(name = "protobuf", version = "34.0.bcr.1")
 ```
 
@@ -237,8 +243,8 @@ access, and compile-failure checks do not require a server.
 
 ## Synced todo application
 
-The independent [examples module](examples/README.md) contains a working todo app:
-a Podman Compose PostgreSQL + Swift gRPC 2 backend built with `rules_oci`, a CLI,
-and a signed SwiftUI iOS client. Both clients share a durable SQLite outbox and
-revision-based sync engine. Run `cd examples && bazel run //:e2e` for the real
-container integration test; see its README for setup and phone installation.
+[`examples/todos`](../examples/todos/) in this repository is a working app on
+these repositories: a gRPC Swift 2 server over PostgreSQL (Podman Compose,
+built with `rules_oci`), a CLI, and one SwiftUI client on iOS, macOS, the web,
+Android, Linux and Windows, all sharing a durable SQLite outbox and a
+revision-based sync engine. See its README.
