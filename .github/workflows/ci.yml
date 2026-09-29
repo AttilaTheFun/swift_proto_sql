@@ -10,7 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Bazelisk
-        run: npm install -g @bazel/bazelisk
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bazelisk" @bazel/bazelisk
+          echo "$RUNNER_TEMP/bazelisk/node_modules/.bin" >> "$GITHUB_PATH"
       - run: swift test
       - run: bazel test //...
       - run: ./tools/check-compile-failures.sh
@@ -42,7 +44,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev
-          npm install -g @bazel/bazelisk
+          npm install --prefix "$RUNNER_TEMP/bazelisk" @bazel/bazelisk
+          echo "$RUNNER_TEMP/bazelisk/node_modules/.bin" >> "$GITHUB_PATH"
       - run: swift test --jobs 4
       - run: bazel test //... --jobs=4 --test_env=SWIFT_PROTO_SQL_POSTGRES_PORT --test_env=SWIFT_PROTO_SQL_POSTGRES_USER
       - run: ./tools/check-compile-failures.sh
