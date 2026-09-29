@@ -60,10 +60,32 @@ genrule(
 )
 
 cc_library(
+    name = "wasi_compiler_headers",
+    hdrs = glob(["Sources/CSQLite/wasi/*.h"]),
+    includes = ["Sources/CSQLite/wasi"],
+)
+
+cc_library(
     name = "sqlite_bundled",
     srcs = ["bundled/sqlite3.c"],
     hdrs = ["bundled/sqlite3.h"],
-    copts = ["-w"],
+    deps = select({
+        ":wasi": [":wasi_compiler_headers"],
+        "//conditions:default": [],
+    }),
+    copts = ["-w"] + select({
+        # The C library's own stdarg/stddef/stdint: the WebAssembly C
+        # toolchain does not list Clang's built-in header directory, and Bazel
+        # refuses headers from a directory the toolchain does not own.
+        ":wasi": [
+            "-nobuiltininc",
+            "-D_WASI_EMULATED_SIGNAL",
+            "-D_WASI_EMULATED_PROCESS_CLOCKS",
+            "-D_WASI_EMULATED_GETPID",
+            "-D_WASI_EMULATED_MMAN",
+        ],
+        "//conditions:default": [],
+    }),
     includes = ["bundled"],
     linkopts = select({
         "@platforms//os:linux": [
