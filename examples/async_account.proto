@@ -1,0 +1,13 @@
+syntax = "proto3";
+package example;
+import "swift_proto_sql/options.proto";
+message AsyncAccount {
+  option (swift_proto_sql.table) = { name: "async_accounts" };
+  int64 id = 1 [(swift_proto_sql.column) = { primary_key: true }];
+  string name = 2 [(swift_proto_sql.column) = {}];
+  optional string nickname = 3 [(swift_proto_sql.column) = {}];
+  bool active = 4 [(swift_proto_sql.column) = {}];
+  double score = 5 [(swift_proto_sql.column) = {}];
+  bytes data = 6 [(swift_proto_sql.column) = {}];
+  repeated string tags = 7;
+}

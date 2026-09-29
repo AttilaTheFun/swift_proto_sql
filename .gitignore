@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+bazel-*
+.DS_Store

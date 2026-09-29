@@ -1,0 +1,17 @@
+syntax = "proto3";
+package example;
+import "swift_proto_sql/options.proto";
+
+message Account {
+  option (swift_proto_sql.table) = { name: "accounts" };
+  string id = 1 [(swift_proto_sql.column) = { primary_key: true }];
+  string email = 2 [(swift_proto_sql.column) = { unique: true }];
+  optional string display_name = 3 [(swift_proto_sql.column) = {}];
+  int64 balance = 4 [(swift_proto_sql.column) = {}];
+  bool active = 5 [(swift_proto_sql.column) = {}];
+  bytes avatar = 6 [(swift_proto_sql.column) = {}];
+  // Unprojected fields, including nested/repeated/map/oneof, survive in the payload.
+  repeated string tags = 7;
+  map<string, string> metadata = 8;
+  oneof contact { string phone = 9; string handle = 10; }
+}

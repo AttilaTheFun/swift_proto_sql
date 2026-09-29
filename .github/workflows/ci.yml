@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bazelisk
+        run: npm install -g @bazel/bazelisk
+      - run: swift test
+      - run: bazel test //...
+      - run: ./tools/check-compile-failures.sh
+      - name: Verify generated sources
+        run: |
+          ./tools/regenerate.sh
+          git diff --exit-code -- Sources/SwiftProtoSQLGenerator/options.pb.swift Tests/SwiftProtoSQLTests
+  linux-postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      SWIFT_PROTO_SQL_POSTGRES_PORT: "5432"
+      SWIFT_PROTO_SQL_POSTGRES_USER: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.2"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+          npm install -g @bazel/bazelisk
+      - run: swift test --jobs 4
+      - run: bazel test //... --jobs=4 --test_env=SWIFT_PROTO_SQL_POSTGRES_PORT --test_env=SWIFT_PROTO_SQL_POSTGRES_USER
+      - run: ./tools/check-compile-failures.sh

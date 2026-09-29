@@ -1,0 +1,106 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_swift//swift:swift_binary.bzl", "swift_binary")
+load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
+load("@rules_swift//swift:swift_library.bzl", "swift_library")
+load("@rules_swift//swift:swift_test.bzl", "swift_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "Package.swift",
+    "Package.resolved",
+    "defs.bzl",
+])
+
+swift_library(
+    name = "SwiftProtoSQL",
+    srcs = glob(["Sources/SwiftProtoSQL/*.swift"]),
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SwiftProtoSQL",
+    deps = ["@swiftpkg_swift_protobuf//:SwiftProtobuf"],
+)
+
+swift_interop_hint(
+    name = "CSQLiteInterop",
+    module_name = "CSQLite",
+)
+
+cc_library(
+    name = "CSQLite",
+    hdrs = ["Sources/CSQLite/shim.h"],
+    aspect_hints = [":CSQLiteInterop"],
+    linkopts = ["-lsqlite3"],
+)
+
+swift_library(
+    name = "SwiftProtoSQLSQLite",
+    srcs = glob(["Sources/SwiftProtoSQLSQLite/*.swift"]),
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SwiftProtoSQLSQLite",
+    deps = [
+        ":CSQLite",
+        ":SwiftProtoSQL",
+    ],
+)
+
+swift_library(
+    name = "SwiftProtoSQLPostgres",
+    srcs = glob(["Sources/SwiftProtoSQLPostgres/*.swift"]),
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SwiftProtoSQLPostgres",
+    deps = [
+        ":SwiftProtoSQL",
+        "@swiftpkg_postgres_nio//:PostgresNIO",
+    ],
+)
+
+swift_library(
+    name = "SwiftProtoSQLGenerator",
+    srcs = glob(["Sources/SwiftProtoSQLGenerator/*.swift"]),
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SwiftProtoSQLGenerator",
+    deps = [
+        "@swiftpkg_swift_protobuf//:SwiftProtobuf",
+        "@swiftpkg_swift_protobuf//:SwiftProtobufPluginLibrary",
+    ],
+)
+
+swift_binary(
+    name = "protoc-gen-swift-sql",
+    srcs = ["Sources/protoc-gen-swift-sql/main.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    deps = [":SwiftProtoSQLGenerator"],
+)
+
+swift_test(
+    name = "tests",
+    srcs = glob(["Tests/SwiftProtoSQLTests/*.swift"]),
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    deps = [
+        ":SwiftProtoSQL",
+        ":SwiftProtoSQLGenerator",
+        ":SwiftProtoSQLPostgres",
+        ":SwiftProtoSQLSQLite",
+        "@swiftpkg_postgres_nio//:PostgresNIO",
+        "@swiftpkg_swift_protobuf//:SwiftProtobuf",
+        "@swiftpkg_swift_protobuf//:SwiftProtobufPluginLibrary",
+    ],
+)

@@ -1,0 +1,7 @@
+syntax = "proto3";
+package example;
+import "swift_proto_sql/options.proto";
+message SyncAccount {
+  option (swift_proto_sql.table) = { name: "sync_accounts" };
+  int32 id = 1 [(swift_proto_sql.column) = { primary_key: true }];
+}

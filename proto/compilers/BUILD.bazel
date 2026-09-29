@@ -1,0 +1,39 @@
+load("@rules_swift//proto:swift_proto_compiler.bzl", "swift_proto_compiler")
+
+package(default_visibility = ["//visibility:public"])
+
+# Use the same SwiftProtobuf runtime as the SQL library; rules_swift's default
+# compiler intentionally pins an older runtime for its legacy gRPC integration.
+swift_proto_compiler(
+    name = "swift",
+    plugin = "@swiftpkg_swift_protobuf//:protoc-gen-swift",
+    plugin_name = "swift",
+    plugin_option_allowlist = [
+        "Visibility",
+        "FileNaming",
+    ],
+    plugin_options = {"Visibility": "Public"},
+    suffixes = [".pb.swift"],
+    deps = ["@swiftpkg_swift_protobuf//:SwiftProtobuf"],
+)
+
+[swift_proto_compiler(
+    name = "sql_" + mode,
+    plugin = "//:protoc-gen-swift-sql",
+    plugin_name = "swift-sql",
+    plugin_option_allowlist = [
+        "API",
+        "Visibility",
+        "FileNaming",
+    ],
+    plugin_options = {
+        "API": mode,
+        "Visibility": "Public",
+    },
+    suffixes = [".sql.swift"],
+    deps = ["//:SwiftProtoSQL"],
+) for mode in [
+    "async",
+    "sync",
+    "both",
+]]

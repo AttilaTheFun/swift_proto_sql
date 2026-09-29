@@ -1,0 +1,25 @@
+load("@rules_swift//swift:swift_library.bzl", "swift_library")
+
+# Deliberately invalid programs, built only by tools/check-compile-failures.sh.
+[swift_library(
+    name = name,
+    srcs = [name + ".swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    tags = ["manual"],
+    deps = [
+        "//:SwiftProtoSQLPostgres",
+        "//:SwiftProtoSQLSQLite",
+        "//examples:account",
+        "//examples:async_account",
+        "//examples:sync_account",
+    ],
+) for name in [
+    "BothRejectsPostgres",
+    "SyncRejectsPostgres",
+    "AsyncHasNoSync",
+    "SyncHasNoAsync",
+    "TypedPredicates",
+]]

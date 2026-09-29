@@ -1,0 +1,22 @@
+syntax = "proto2";
+package swift_proto_sql;
+import "google/protobuf/descriptor.proto";
+
+// Opt a message into SQL storage. Unannotated messages are not persisted.
+message TableOptions {
+  required string name = 1;
+}
+
+// SQL columns project scalar values from the lossless protobuf payload.
+// Exactly one non-optional string or signed integer primary key is required.
+message ColumnOptions {
+  optional string name = 1;
+  optional bool primary_key = 2 [default = false];
+  optional bool unique = 3 [default = false];
+}
+extend google.protobuf.MessageOptions {
+  optional TableOptions table = 51001;
+}
+extend google.protobuf.FieldOptions {
+  optional ColumnOptions column = 51002;
+}

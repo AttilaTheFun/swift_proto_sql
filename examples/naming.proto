@@ -1,0 +1,18 @@
+syntax = "proto3";
+package naming;
+option swift_prefix = "Custom";
+import "swift_proto_sql/options.proto";
+message Outer {
+  message Item {
+    option (swift_proto_sql.table) = { name: "nested_items" };
+    string class = 1 [(swift_proto_sql.column) = { primary_key: true }];
+    sint32 signed_value = 2 [(swift_proto_sql.column) = {}];
+    fixed32 unsigned_value = 3 [(swift_proto_sql.column) = {}];
+    float ratio = 4 [(swift_proto_sql.column) = {}];
+    optional bytes data = 5 [(swift_proto_sql.column) = {}];
+    // Full-width unsigned values and enums stay lossless in the protobuf payload.
+    uint64 full_width = 6;
+    enum State { UNKNOWN = 0; READY = 1; }
+    State state = 7;
+  }
+}
