@@ -34,7 +34,8 @@ serialized payload. SQL identifiers are validated at generation time.
 
 Requires Bazel 9.1.1 (see `.bazelversion`), Swift 6.2 or newer, and SQLite headers
 and library. On macOS, use Xcode; on Linux, install a Swift toolchain and
-`libsqlite3-dev`. The development build was verified with Swift 6.4 on macOS.
+`libsqlite3-dev`, and invoke Bazel with `CC=clang` (rules_swift requires a Clang
+C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
 Dependencies are pinned in `MODULE.bazel`, `MODULE.bazel.lock`, and `Package.resolved`.
 
 This private module is not in the Bazel Central Registry. Add it with an override

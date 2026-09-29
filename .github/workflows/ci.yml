@@ -33,6 +33,8 @@ jobs:
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
+      CC: clang
+      CXX: clang++
       SWIFT_PROTO_SQL_POSTGRES_PORT: "5432"
       SWIFT_PROTO_SQL_POSTGRES_USER: postgres
     steps:
@@ -46,6 +48,6 @@ jobs:
           sudo apt-get install -y libsqlite3-dev
           npm install --prefix "$RUNNER_TEMP/bazelisk" @bazel/bazelisk
           echo "$RUNNER_TEMP/bazelisk/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: swift test --jobs 4
       - run: bazel test //... --jobs=4 --test_env=SWIFT_PROTO_SQL_POSTGRES_PORT --test_env=SWIFT_PROTO_SQL_POSTGRES_USER
       - run: ./tools/check-compile-failures.sh
+      - run: swift test --jobs 4
