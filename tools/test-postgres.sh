@@ -17,4 +17,4 @@ export SWIFT_PROTO_SQL_POSTGRES_PORT="$port"
 export SWIFT_PROTO_SQL_POSTGRES_USER=postgres
 unset SWIFT_PROTO_SQL_POSTGRES_PASSWORD
 swift test
-bazel test //... --test_env=SWIFT_PROTO_SQL_POSTGRES_PORT --test_env=SWIFT_PROTO_SQL_POSTGRES_USER
+bazel test //swift_proto_sql/... --test_env=SWIFT_PROTO_SQL_POSTGRES_PORT --test_env=SWIFT_PROTO_SQL_POSTGRES_USER

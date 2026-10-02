@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for target in BothRejectsPostgres SyncRejectsPostgres AsyncHasNoSync SyncHasNoAsync TypedPredicates; do
-    if bazel build "//Tests/CompileFailures:$target" >"$log" 2>&1; then
+    if bazel build "//swift_proto_sql/Tests/CompileFailures:$target" >"$log" 2>&1; then
         echo "ERROR: $target unexpectedly compiled" >&2
         exit 1
     fi

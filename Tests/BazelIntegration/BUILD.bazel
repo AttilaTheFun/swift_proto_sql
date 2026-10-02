@@ -8,10 +8,10 @@ swift_test(
         "6",
     ],
     deps = [
-        "//:SwiftProtoSQLSQLite",
-        "//Tests/Fixtures:account",
-        "//Tests/Fixtures:async_account",
-        "//Tests/Fixtures:naming",
-        "//Tests/Fixtures:sync_account",
+        "//swift_proto_sql:SwiftProtoSQLSQLite",
+        "//swift_proto_sql/Tests/Fixtures:account",
+        "//swift_proto_sql/Tests/Fixtures:async_account",
+        "//swift_proto_sql/Tests/Fixtures:naming",
+        "//swift_proto_sql/Tests/Fixtures:sync_account",
     ],
 )

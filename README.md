@@ -1,10 +1,11 @@
 # swift_proto_sql
 
-Part of [Isomer](../README.md), and usable on its own: a Bazel module in the
-`swift_proto_sql/` directory of the isomer repository.
+Part of [Isomer](../README.md): the `swift_proto_sql/` directory of the isomer
+Bazel module (`@isomer//swift_proto_sql/...`). Nothing else in Isomer is built
+when only these targets are.
 
 Typed SQL CRUD repositories generated from annotated protobuf messages for Swift 6.
-This Bazel module uses `rules_swift`, `rules_swift_package_manager`, and
+It uses `rules_swift`, `rules_swift_package_manager`, and
 **SwiftProtobufPluginLibrary**. SQLite supports synchronous and asynchronous APIs;
 PostgreSQL supports asynchronous APIs through PostgresNIO.
 
@@ -40,31 +41,44 @@ system's on Apple platforms and built from the amalgamation everywhere else (Lin
 Android, Windows, WebAssembly), so nothing needs installing. On macOS, use Xcode; on
 Linux, install a Swift toolchain and invoke Bazel with `CC=clang` (rules_swift requires a Clang
 C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
-Dependencies are pinned in `MODULE.bazel`, `MODULE.bazel.lock`, and `Package.resolved`.
+Dependencies are pinned in the repository's `MODULE.bazel` and in `Package.resolved`.
 
-This private module is not in the Bazel Central Registry. Add it with an override
-using a commit from this repository (Git must be authenticated):
+Isomer is not in the Bazel Central Registry. Add it with an override using a
+commit from this repository, and repeat its root-only overrides
+([`examples/MODULE.bazel`](../examples/MODULE.bazel) is the block to copy):
 
 ```starlark
-bazel_dep(name = "swift_proto_sql", version = "0.1.0")
+bazel_dep(name = "isomer", version = "0.1.0")
 git_override(
-    module_name = "swift_proto_sql",
+    module_name = "isomer",
     remote = "https://github.com/AttilaTheFun/isomer.git",
-    strip_prefix = "swift_proto_sql",
     commit = "<pinned commit>",
 )
-bazel_dep(name = "sqlite3", version = "3.53.4")
-bazel_dep(name = "protobuf", version = "34.0.bcr.1")
+```
+
+SwiftProtobuf and PostgresNIO come from SwiftPM through
+rules_swift_package_manager, under an extension of Isomer's own
+(`@isomer//swift_proto_sql:extensions.bzl`). An application with a SwiftPM
+graph of its own points those package repositories at its graph, so there is
+one SwiftProtobuf in the build:
+
+```starlark
+isomer_deps = use_extension("@isomer//swift_proto_sql:extensions.bzl", "swift_deps")
+override_repo(
+    isomer_deps,
+    swiftpkg_postgres_nio = "swiftpkg_postgres_nio",
+    swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf",
+)
 ```
 
 ```starlark
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@swift_proto_sql//:defs.bzl", "swift_proto_sql_library")
+load("@isomer//swift_proto_sql:defs.bzl", "swift_proto_sql_library")
 
 proto_library(
     name = "account_proto",
     srcs = ["account.proto"],
-    deps = ["@swift_proto_sql//proto/swift_proto_sql:options_proto"],
+    deps = ["@isomer//swift_proto_sql/proto/swift_proto_sql:options_proto"],
 )
 swift_proto_sql_library(
     name = "account",
@@ -76,14 +90,14 @@ swift_proto_sql_library(
 ```
 
 Set `build --incompatible_enable_proto_toolchain_resolution` in `.bazelrc`.
-Add `@swift_proto_sql//:SwiftProtoSQLSQLite` or
-`@swift_proto_sql//:SwiftProtoSQLPostgres` to the application's dependencies.
+Add `@isomer//swift_proto_sql:SwiftProtoSQLSQLite` or
+`@isomer//swift_proto_sql:SwiftProtoSQLPostgres` to the application's dependencies.
 
 The macro is a small wrapper around `swift_proto_library`. To compose compilers
 directly, use these public targets in its `compilers` attribute:
 
-- `@swift_proto_sql//proto/compilers:swift`: standard SwiftProtobuf messages.
-- `@swift_proto_sql//proto/compilers:sql_async`, `sql_sync`, or `sql_both`: SQL bindings.
+- `@isomer//swift_proto_sql/proto/compilers:swift`: standard SwiftProtobuf messages.
+- `@isomer//swift_proto_sql/proto/compilers:sql_async`, `sql_sync`, or `sql_both`: SQL bindings.
 
 The Swift compiler target intentionally shares the SwiftProtobuf package/runtime
 used by this module. Using rules_swift's default legacy SwiftProtobuf compiler
@@ -216,7 +230,7 @@ By default, API is async, visibility is public, and filenames retain their paths
 Proto2 and proto3 are supported; editions are not yet advertised.
 
 ```sh
-bazel test //...
+bazel test //swift_proto_sql/...
 ./tools/check-compile-failures.sh
 ./tools/regenerate.sh
 swift test

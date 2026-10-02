@@ -1,18 +1,18 @@
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_swift//proto:swift_proto_library.bzl", "swift_proto_library")
-load("//:defs.bzl", "swift_proto_sql_library")
+load("//swift_proto_sql:defs.bzl", "swift_proto_sql_library")
 
 proto_library(
     name = "account_proto",
     srcs = ["account.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
+    deps = ["//swift_proto_sql/proto/swift_proto_sql:options_proto"],
 )
 
 swift_proto_library(
     name = "account",
     compilers = [
-        "//proto/compilers:swift",
-        "//proto/compilers:sql_both",
+        "//swift_proto_sql/proto/compilers:swift",
+        "//swift_proto_sql/proto/compilers:sql_both",
     ],
     copts = [
         "-swift-version",
@@ -26,7 +26,7 @@ swift_proto_library(
 [proto_library(
     name = mode + "_account_proto",
     srcs = [mode + "_account.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
+    deps = ["//swift_proto_sql/proto/swift_proto_sql:options_proto"],
 ) for mode in [
     "async",
     "sync",
@@ -35,8 +35,8 @@ swift_proto_library(
 [swift_proto_library(
     name = mode + "_account",
     compilers = [
-        "//proto/compilers:swift",
-        "//proto/compilers:sql_" + mode,
+        "//swift_proto_sql/proto/compilers:swift",
+        "//swift_proto_sql/proto/compilers:sql_" + mode,
     ],
     copts = [
         "-swift-version",
@@ -53,7 +53,7 @@ swift_proto_library(
 proto_library(
     name = "naming_proto",
     srcs = ["naming.proto"],
-    deps = ["//proto/swift_proto_sql:options_proto"],
+    deps = ["//swift_proto_sql/proto/swift_proto_sql:options_proto"],
 )
 
 swift_proto_sql_library(
