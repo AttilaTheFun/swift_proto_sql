@@ -20,7 +20,11 @@ swift_library(
         "6",
     ],
     module_name = "SwiftProtoSQL",
-    deps = ["@swiftpkg_swift_protobuf//:SwiftProtobuf"],
+    deps = [
+        # Isomer's Foundation on wasm and Android; nothing on Apple.
+        "//:foundation",
+        "@swiftpkg_swift_protobuf//:SwiftProtobuf",
+    ],
 )
 
 swift_interop_hint(
