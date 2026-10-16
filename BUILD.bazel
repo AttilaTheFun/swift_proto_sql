@@ -50,6 +50,25 @@ config_setting(
     constraint_values = ["@platforms//os:wasi"],
 )
 
+# A reactor built for wasm32-wasip1-threads (the threads SDK beside the stock
+# one, tools/patches/rules_swift_wasm_threads_beside.patch): SQLite there is
+# thread-safe over the SDK's pthreads, as its guest's tasks run on a pool.
+config_setting(
+    name = "wasi_threads",
+    constraint_values = [
+        "@platforms//os:wasi",
+        "@rules_swift//swift/toolchains/wasm:threaded",
+    ],
+)
+
+_WASI_SQLITE = [
+    "SQLITE_OMIT_LOAD_EXTENSION=1",
+    "SQLITE_OMIT_WAL=1",
+    "SQLITE_MAX_MMAP_SIZE=0",
+    "SQLITE_OMIT_SHARED_CACHE=1",
+    'SQLITE_DEFAULT_UNIX_VFS=\\"unix-none\\"',
+]
+
 genrule(
     name = "sqlite_amalgamation",
     srcs = [
@@ -99,15 +118,17 @@ cc_library(
         ],
         "//conditions:default": [],
     }),
-    local_defines = select({
-        # One thread, no dlopen, no shared memory for a write-ahead log.
-        ":wasi": [
-            "SQLITE_THREADSAFE=0",
-            "SQLITE_OMIT_LOAD_EXTENSION=1",
-            "SQLITE_OMIT_WAL=1",
-            "SQLITE_MAX_MMAP_SIZE=0",
-            "SQLITE_OMIT_SHARED_CACHE=1",
-        ],
+    # Full-text search (FTS5) everywhere the amalgamation is built, as the
+    # system SQLite of Apple's platforms has it.
+    local_defines = ["SQLITE_ENABLE_FTS5=1"] + select({
+        # No dlopen, no shared memory for a write-ahead log, and the "unix-none"
+        # VFS (no locks): SQLite's WASI default, "unix-dotfile", locks with a
+        # directory beside the database, which a browser keeps with the file
+        # (Isomer's web files persist in IndexedDB) and which would lock the
+        # database for good if a page closed inside a transaction. One process
+        # opens a database on every WASI host Isomer has.
+        ":wasi_threads": _WASI_SQLITE + ["SQLITE_THREADSAFE=1"],
+        ":wasi": _WASI_SQLITE + ["SQLITE_THREADSAFE=0"],
         "//conditions:default": ["SQLITE_OMIT_LOAD_EXTENSION=1"],
     }),
 )
