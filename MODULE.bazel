@@ -1,0 +1,56 @@
+"""swift_proto_sql: typed SQL repositories generated from annotated protobuf
+messages, with SQLite (through swift_sqlite) and PostgreSQL (PostgresNIO)
+drivers. Private; part of Logan's stack since 0.34, when it left isomer
+(where it was //swift_proto_sql from 0.14 to 0.33) for this repository again.
+"""
+
+module(
+    name = "swift_proto_sql",
+    version = "0.34",
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+
+# apple_support before rules_cc, or rules_cc's local darwin toolchain (no
+# target triple) outranks it on a Mac and Swift compiles fail with "Invalid
+# target triple: local".
+bazel_dep(name = "apple_support", version = "2.6.1")
+bazel_dep(name = "rules_cc", version = "0.2.18")
+bazel_dep(name = "rules_swift", version = "3.6.1")
+bazel_dep(name = "protobuf", version = "34.0.bcr.1")
+
+# SQLite and its Swift layer. Not in the Bazel Central Registry: the root
+# module (this one while developing, an application otherwise) pins it.
+bazel_dep(name = "swift_sqlite", version = "0.34")
+git_override(
+    module_name = "swift_sqlite",
+    commit = "b4c9b4c96d92c31a9d489bd19db6ace0164396d5",
+    remote = "https://github.com/AttilaTheFun/swift_sqlite.git",
+)
+
+# The two SwiftPM packages (SwiftProtobuf, PostgresNIO), resolved through
+# rules_swift_package_manager under an extension identity of this module's
+# own (extensions.bzl): the upstream extension takes a manifest from one
+# module only, which is the application's to give. An application with a
+# SwiftPM graph of its own points these repositories at it:
+#   proto_sql_deps = use_extension("@swift_proto_sql//:extensions.bzl", "swift_deps")
+#   override_repo(proto_sql_deps, swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf", ...)
+# (1.24.1: the lowest release this is verified with.)
+bazel_dep(name = "rules_swift_package_manager", version = "1.24.1")
+
+# Loaded by the generated package repositories, by these names.
+bazel_dep(name = "rules_license", version = "1.0.0")
+bazel_dep(name = "rules_apple", version = "4.5.3", repo_name = "build_bazel_rules_apple")
+
+swift_deps = use_extension("//:extensions.bzl", "swift_deps")
+swift_deps.from_package(
+    resolved = "//:Package.resolved",
+    swift = "//:Package.swift",
+)
+use_repo(swift_deps, "swift_package", "swiftpkg_postgres_nio", "swiftpkg_swift_protobuf")
+
+# The generated package repositories load rules_swift by its old name.
+inject_repo(
+    swift_deps,
+    build_bazel_rules_swift = "rules_swift",
+)

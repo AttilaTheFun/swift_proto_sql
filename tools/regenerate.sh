@@ -2,10 +2,10 @@
 # Regenerate the bootstrap custom options and SwiftPM test fixtures using Bazel's pinned tools.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-bazel build //swift_proto_sql:protoc-gen-swift-sql @swiftpkg_swift_protobuf//:protoc-gen-swift @protobuf//:protoc
+bazel build //:protoc-gen-swift-sql @swiftpkg_swift_protobuf//:protoc-gen-swift @protobuf//:protoc
 protoc=$(bazel cquery @protobuf//:protoc --output=files 2>/dev/null | head -1)
 swift_plugin=$(bazel cquery @swiftpkg_swift_protobuf//:protoc-gen-swift --output=files 2>/dev/null | head -1)
-sql_plugin=$(bazel cquery //swift_proto_sql:protoc-gen-swift-sql --output=files 2>/dev/null | head -1)
+sql_plugin=$(bazel cquery //:protoc-gen-swift-sql --output=files 2>/dev/null | head -1)
 # descriptor.proto's source location comes from the pinned protobuf repository.
 output_base=$(bazel info output_base 2>/dev/null)
 descriptor=$(bazel cquery @protobuf//src/google/protobuf:descriptor.proto --output=files 2>/dev/null | head -1)

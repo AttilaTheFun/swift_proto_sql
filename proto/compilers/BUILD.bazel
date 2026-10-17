@@ -19,7 +19,7 @@ swift_proto_compiler(
 
 [swift_proto_compiler(
     name = "sql_" + mode,
-    plugin = "//swift_proto_sql:protoc-gen-swift-sql",
+    plugin = "//:protoc-gen-swift-sql",
     plugin_name = "swift-sql",
     plugin_option_allowlist = [
         "API",
@@ -31,7 +31,7 @@ swift_proto_compiler(
         "Visibility": "Public",
     },
     suffixes = [".sql.swift"],
-    deps = ["//swift_proto_sql:SwiftProtoSQL"],
+    deps = ["//:SwiftProtoSQL"],
 ) for mode in [
     "async",
     "sync",

@@ -19,13 +19,13 @@ def swift_proto_sql_library(name, protos, api = "async", **kwargs):
     if "compilers" in kwargs:
         fail("Use swift_proto_library directly to customize the compilers list")
     compilers = {
-        "async": Label("//swift_proto_sql/proto/compilers:sql_async"),
-        "sync": Label("//swift_proto_sql/proto/compilers:sql_sync"),
-        "both": Label("//swift_proto_sql/proto/compilers:sql_both"),
+        "async": Label("//proto/compilers:sql_async"),
+        "sync": Label("//proto/compilers:sql_sync"),
+        "both": Label("//proto/compilers:sql_both"),
     }
     swift_proto_library(
         name = name,
         protos = protos,
-        compilers = [Label("//swift_proto_sql/proto/compilers:swift"), compilers[api]],
+        compilers = [Label("//proto/compilers:swift"), compilers[api]],
         **kwargs
     )

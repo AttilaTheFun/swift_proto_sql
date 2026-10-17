@@ -2,4 +2,4 @@
 .swiftpm/
 bazel-*
 .DS_Store
-examples/artifacts/
+MODULE.bazel.lock

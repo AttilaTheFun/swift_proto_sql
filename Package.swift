@@ -13,15 +13,16 @@ let package = Package(
   dependencies: [
     .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.38.1"),
     .package(url: "https://github.com/vapor/postgres-nio.git", exact: "1.27.0"),
+    // SQLite and its Swift layer; `from: "0.34.0"` once that is tagged.
+    .package(url: "https://github.com/AttilaTheFun/swift_sqlite.git", revision: "b4c9b4c96d92c31a9d489bd19db6ace0164396d5"),
   ],
   targets: [
     .target(
       name: "SwiftProtoSQL",
       dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),
-    .systemLibrary(
-      name: "CSQLite", pkgConfig: "sqlite3",
-      providers: [.apt(["libsqlite3-dev"]), .brew(["sqlite3"])]),
-    .target(name: "SwiftProtoSQLSQLite", dependencies: ["SwiftProtoSQL", "CSQLite"]),
+    .target(
+      name: "SwiftProtoSQLSQLite",
+      dependencies: ["SwiftProtoSQL", .product(name: "SwiftSQLite", package: "swift_sqlite")]),
     .target(
       name: "SwiftProtoSQLPostgres",
       dependencies: ["SwiftProtoSQL", .product(name: "PostgresNIO", package: "postgres-nio")]),

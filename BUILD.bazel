@@ -1,6 +1,5 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_swift//swift:swift_binary.bzl", "swift_binary")
-load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
 load("@rules_swift//swift:swift_library.bzl", "swift_library")
 load("@rules_swift//swift:swift_test.bzl", "swift_test")
 
@@ -12,6 +11,21 @@ exports_files([
     "defs.bzl",
 ])
 
+# Foundation for the libraries here: the toolchain's by default. An app
+# whose Foundation is a library of its own (Isomer's, on wasm and Android)
+# points this at it, so that one Foundation is linked:
+#   --@swift_proto_sql//:foundation=@isomer//:foundation
+label_flag(
+    name = "foundation",
+    build_setting_default = ":toolchain_foundation",
+)
+
+# The toolchain's Foundation: nothing to depend on.
+cc_library(
+    name = "toolchain_foundation",
+    visibility = ["//visibility:private"],
+)
+
 swift_library(
     name = "SwiftProtoSQL",
     srcs = glob(["Sources/SwiftProtoSQL/*.swift"]),
@@ -21,134 +35,13 @@ swift_library(
     ],
     module_name = "SwiftProtoSQL",
     deps = [
-        # Isomer's Foundation on wasm and Android; nothing on Apple.
-        "//:foundation",
+        ":foundation",
         "@swiftpkg_swift_protobuf//:SwiftProtobuf",
     ],
 )
 
-swift_interop_hint(
-    name = "CSQLiteInterop",
-    module_name = "CSQLite",
-)
-
-# SQLite: the system's on Apple platforms; everywhere else (Linux, Android,
-# Windows, WebAssembly) the amalgamation built from source, so a client needs
-# nothing installed and every platform runs the same SQLite.
-config_setting(
-    name = "macos",
-    constraint_values = ["@platforms//os:macos"],
-)
-
-config_setting(
-    name = "ios",
-    constraint_values = ["@platforms//os:ios"],
-)
-
-config_setting(
-    name = "wasi",
-    constraint_values = ["@platforms//os:wasi"],
-)
-
-# A reactor built for wasm32-wasip1-threads (the threads SDK beside the stock
-# one, tools/patches/rules_swift_wasm_threads_beside.patch): SQLite there is
-# thread-safe over the SDK's pthreads, as its guest's tasks run on a pool.
-config_setting(
-    name = "wasi_threads",
-    constraint_values = [
-        "@platforms//os:wasi",
-        "@rules_swift//swift/toolchains/wasm:threaded",
-    ],
-)
-
-_WASI_SQLITE = [
-    "SQLITE_OMIT_LOAD_EXTENSION=1",
-    "SQLITE_OMIT_WAL=1",
-    "SQLITE_MAX_MMAP_SIZE=0",
-    "SQLITE_OMIT_SHARED_CACHE=1",
-    'SQLITE_DEFAULT_UNIX_VFS=\\"unix-none\\"',
-]
-
-genrule(
-    name = "sqlite_amalgamation",
-    srcs = [
-        "@sqlite3//:sqlite3.c",
-        "@sqlite3//:sqlite3.h",
-    ],
-    outs = [
-        "bundled/sqlite3.c",
-        "bundled/sqlite3.h",
-    ],
-    cmd = "cp $(location @sqlite3//:sqlite3.c) $(RULEDIR)/bundled/sqlite3.c && cp $(location @sqlite3//:sqlite3.h) $(RULEDIR)/bundled/sqlite3.h",
-)
-
-cc_library(
-    name = "wasi_compiler_headers",
-    hdrs = glob(["Sources/CSQLite/wasi/*.h"]),
-    includes = ["Sources/CSQLite/wasi"],
-)
-
-cc_library(
-    name = "sqlite_bundled",
-    srcs = ["bundled/sqlite3.c"],
-    hdrs = ["bundled/sqlite3.h"],
-    deps = select({
-        ":wasi": [":wasi_compiler_headers"],
-        "//conditions:default": [],
-    }),
-    copts = ["-w"] + select({
-        # The C library's own stdarg/stddef/stdint: the WebAssembly C
-        # toolchain does not list Clang's built-in header directory, and Bazel
-        # refuses headers from a directory the toolchain does not own.
-        ":wasi": [
-            "-nobuiltininc",
-            "-D_WASI_EMULATED_SIGNAL",
-            "-D_WASI_EMULATED_PROCESS_CLOCKS",
-            "-D_WASI_EMULATED_GETPID",
-            "-D_WASI_EMULATED_MMAN",
-        ],
-        "//conditions:default": [],
-    }),
-    includes = ["bundled"],
-    linkopts = select({
-        "@platforms//os:linux": [
-            "-lpthread",
-            "-ldl",
-            "-lm",
-        ],
-        "//conditions:default": [],
-    }),
-    # Full-text search (FTS5) everywhere the amalgamation is built, as the
-    # system SQLite of Apple's platforms has it.
-    local_defines = ["SQLITE_ENABLE_FTS5=1"] + select({
-        # No dlopen, no shared memory for a write-ahead log, and the "unix-none"
-        # VFS (no locks): SQLite's WASI default, "unix-dotfile", locks with a
-        # directory beside the database, which a browser keeps with the file
-        # (Isomer's web files persist in IndexedDB) and which would lock the
-        # database for good if a page closed inside a transaction. One process
-        # opens a database on every WASI host Isomer has.
-        ":wasi_threads": _WASI_SQLITE + ["SQLITE_THREADSAFE=1"],
-        ":wasi": _WASI_SQLITE + ["SQLITE_THREADSAFE=0"],
-        "//conditions:default": ["SQLITE_OMIT_LOAD_EXTENSION=1"],
-    }),
-)
-
-cc_library(
-    name = "CSQLite",
-    hdrs = ["Sources/CSQLite/shim.h"],
-    aspect_hints = [":CSQLiteInterop"],
-    linkopts = select({
-        ":ios": ["-lsqlite3"],
-        ":macos": ["-lsqlite3"],
-        "//conditions:default": [],
-    }),
-    deps = select({
-        ":ios": [],
-        ":macos": [],
-        "//conditions:default": [":sqlite_bundled"],
-    }),
-)
-
+# SQLite through swift_sqlite's SwiftSQLite: the system's SQLite on Apple's
+# platforms, the amalgamation elsewhere (WebAssembly included).
 swift_library(
     name = "SwiftProtoSQLSQLite",
     srcs = glob(["Sources/SwiftProtoSQLSQLite/*.swift"]),
@@ -158,8 +51,9 @@ swift_library(
     ],
     module_name = "SwiftProtoSQLSQLite",
     deps = [
-        ":CSQLite",
         ":SwiftProtoSQL",
+        ":foundation",
+        "@swift_sqlite//:SwiftSQLite",
     ],
 )
 

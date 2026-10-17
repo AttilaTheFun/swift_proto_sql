@@ -1,8 +1,7 @@
 # swift_proto_sql
 
-Part of [Isomer](../README.md): the `swift_proto_sql/` directory of the isomer
-Bazel module (`@isomer//swift_proto_sql/...`). Nothing else in Isomer is built
-when only these targets are.
+A repository of its own again since 0.34 (it was Isomer's `//swift_proto_sql`
+from 0.14 to 0.33, whose history is here). Private.
 
 Typed SQL CRUD repositories generated from annotated protobuf messages for Swift 6.
 It uses `rules_swift`, `rules_swift_package_manager`, and
@@ -36,49 +35,63 @@ serialized payload. SQL identifiers are validated at generation time.
 
 ## Bazel
 
-Requires Bazel 9.1.1 (see `.bazelversion`) and Swift 6.2 or newer. SQLite is the
+Requires Bazel 9.1.1 (see `.bazelversion`) and Swift 6.2 or newer. SQLite comes from
+[swift_sqlite](https://github.com/AttilaTheFun/swift_sqlite) (`SwiftSQLite`): the
 system's on Apple platforms and built from the amalgamation everywhere else (Linux,
 Android, Windows, WebAssembly), so nothing needs installing. On macOS, use Xcode; on
 Linux, install a Swift toolchain and invoke Bazel with `CC=clang` (rules_swift requires a Clang
 C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
 Dependencies are pinned in the repository's `MODULE.bazel` and in `Package.resolved`.
 
-Isomer is not in the Bazel Central Registry. Add it with an override using a
-commit from this repository, and repeat its root-only overrides
-([`examples/MODULE.bazel`](../examples/MODULE.bazel) is the block to copy):
+Neither this module nor swift_sqlite is in the Bazel Central Registry. Add both
+with overrides (root-only: an application repeats them):
 
 ```starlark
-bazel_dep(name = "isomer", version = "0.1.0")
+bazel_dep(name = "swift_proto_sql", version = "0.34")
 git_override(
-    module_name = "isomer",
-    remote = "https://github.com/AttilaTheFun/isomer.git",
+    module_name = "swift_proto_sql",
+    remote = "https://github.com/AttilaTheFun/swift_proto_sql.git",
     commit = "<pinned commit>",
+)
+bazel_dep(name = "swift_sqlite", version = "0.34")
+git_override(
+    module_name = "swift_sqlite",
+    remote = "https://github.com/AttilaTheFun/swift_sqlite.git",
+    tag = "v0.34",
 )
 ```
 
 SwiftProtobuf and PostgresNIO come from SwiftPM through
-rules_swift_package_manager, under an extension of Isomer's own
-(`@isomer//swift_proto_sql:extensions.bzl`). An application with a SwiftPM
+rules_swift_package_manager, under an extension of this module's own
+(`@swift_proto_sql//:extensions.bzl`). An application with a SwiftPM
 graph of its own points those package repositories at its graph, so there is
 one SwiftProtobuf in the build:
 
 ```starlark
-isomer_deps = use_extension("@isomer//swift_proto_sql:extensions.bzl", "swift_deps")
+proto_sql_deps = use_extension("@swift_proto_sql//:extensions.bzl", "swift_deps")
 override_repo(
-    isomer_deps,
+    proto_sql_deps,
     swiftpkg_postgres_nio = "swiftpkg_postgres_nio",
     swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf",
 )
 ```
 
+The libraries import Foundation: the toolchain's by default. An application
+whose Foundation is a library of its own (Isomer's, on wasm and Android) says
+so, so that one Foundation is linked:
+
+```
+build --@swift_proto_sql//:foundation=@isomer//:foundation
+```
+
 ```starlark
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@isomer//swift_proto_sql:defs.bzl", "swift_proto_sql_library")
+load("@swift_proto_sql//:defs.bzl", "swift_proto_sql_library")
 
 proto_library(
     name = "account_proto",
     srcs = ["account.proto"],
-    deps = ["@isomer//swift_proto_sql/proto/swift_proto_sql:options_proto"],
+    deps = ["@swift_proto_sql//proto/swift_proto_sql:options_proto"],
 )
 swift_proto_sql_library(
     name = "account",
@@ -90,14 +103,14 @@ swift_proto_sql_library(
 ```
 
 Set `build --incompatible_enable_proto_toolchain_resolution` in `.bazelrc`.
-Add `@isomer//swift_proto_sql:SwiftProtoSQLSQLite` or
-`@isomer//swift_proto_sql:SwiftProtoSQLPostgres` to the application's dependencies.
+Add `@swift_proto_sql//:SwiftProtoSQLSQLite` or
+`@swift_proto_sql//:SwiftProtoSQLPostgres` to the application's dependencies.
 
 The macro is a small wrapper around `swift_proto_library`. To compose compilers
 directly, use these public targets in its `compilers` attribute:
 
-- `@isomer//swift_proto_sql/proto/compilers:swift`: standard SwiftProtobuf messages.
-- `@isomer//swift_proto_sql/proto/compilers:sql_async`, `sql_sync`, or `sql_both`: SQL bindings.
+- `@swift_proto_sql//proto/compilers:swift`: standard SwiftProtobuf messages.
+- `@swift_proto_sql//proto/compilers:sql_async`, `sql_sync`, or `sql_both`: SQL bindings.
 
 The Swift compiler target intentionally shares the SwiftProtobuf package/runtime
 used by this module. Using rules_swift's default legacy SwiftProtobuf compiler
@@ -196,13 +209,12 @@ Values always use bound parameters. Identifiers are quoted independently.
 Use explicit database migrations when changing projections or constraints.
 
 Drivers, statements, rows, predicates, and generated repositories are `Sendable`.
-SwiftProtobuf supplies Sendable messages. SQLite serializes access to its connection
-on a Dispatch queue; async calls enqueue blocking SQLite work on that queue.
-Its narrowly scoped `@unchecked Sendable` conformance protects the connection pointer
-with that queue. Sync calls intentionally block the calling thread. PostgreSQL
+SwiftProtobuf supplies Sendable messages. The SQLite driver is a SwiftSQLite
+`Database`: one connection behind its lock, each statement run with it to itself.
+Sync calls block the calling thread for the statement; async calls run off the
+caller's executor, and cancelling the task stops the statement under way. PostgreSQL
 uses PostgresNIO's async connection pool. Neither driver bridges async work with
-semaphores. SQLite checks cancellation before scheduling; cancellation does not
-interrupt an already queued/running SQLite operation.
+semaphores.
 
 The driver protocols are small enough to implement custom backends:
 
@@ -230,7 +242,7 @@ By default, API is async, visibility is public, and filenames retain their paths
 Proto2 and proto3 are supported; editions are not yet advertised.
 
 ```sh
-bazel test //swift_proto_sql/...
+bazel test //...
 ./tools/check-compile-failures.sh
 ./tools/regenerate.sh
 swift test
@@ -257,8 +269,8 @@ access, and compile-failure checks do not require a server.
 
 ## Synced todo application
 
-[`examples/todos`](../examples/todos/) in this repository is a working app on
-these repositories: a gRPC Swift 2 server over PostgreSQL (Podman Compose,
+Isomer's [`examples/todos`](https://github.com/AttilaTheFun/isomer/tree/main/examples/todos)
+is a working app on these repositories: a gRPC Swift 2 server over PostgreSQL (Podman Compose,
 built with `rules_oci`), a CLI, and one SwiftUI client on iOS, macOS, the web,
 Android, Linux and Windows, all sharing a durable SQLite outbox and a
 revision-based sync engine. See its README.
