@@ -43,8 +43,9 @@ Linux, install a Swift toolchain and invoke Bazel with `CC=clang` (rules_swift r
 C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
 Dependencies are pinned in the repository's `MODULE.bazel` and in `Package.resolved`.
 
-Neither this module nor swift_sqlite is in the Bazel Central Registry. Add both
-with overrides (root-only: an application repeats them):
+This module is not in the Bazel Central Registry: add it with an override
+(root-only: an application repeats it). swift_sqlite is a Swift package,
+which comes through rules_swift_package_manager with the others below:
 
 ```starlark
 bazel_dep(name = "swift_proto_sql", version = "0.34")
@@ -53,15 +54,9 @@ git_override(
     remote = "https://github.com/AttilaTheFun/swift_proto_sql.git",
     commit = "<pinned commit>",
 )
-bazel_dep(name = "swift_sqlite", version = "0.34")
-git_override(
-    module_name = "swift_sqlite",
-    remote = "https://github.com/AttilaTheFun/swift_sqlite.git",
-    tag = "v0.34",
-)
 ```
 
-SwiftProtobuf and PostgresNIO come from SwiftPM through
+SwiftProtobuf, PostgresNIO and swift_sqlite come from SwiftPM through
 rules_swift_package_manager, under an extension of this module's own
 (`@swift_proto_sql//:extensions.bzl`). An application with a SwiftPM
 graph of its own points those package repositories at its graph, so there is
@@ -73,6 +68,7 @@ override_repo(
     proto_sql_deps,
     swiftpkg_postgres_nio = "swiftpkg_postgres_nio",
     swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf",
+    swiftpkg_swift_sqlite = "swiftpkg_swift_sqlite",
 )
 ```
 

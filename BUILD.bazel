@@ -40,8 +40,9 @@ swift_library(
     ],
 )
 
-# SQLite through swift_sqlite's SwiftSQLite: the system's SQLite on Apple's
-# platforms, the amalgamation elsewhere (WebAssembly included).
+# SQLite through swift_sqlite's SwiftSQLite (a Swift package, through
+# rules_swift_package_manager): the system's SQLite on Apple's platforms, the
+# amalgamation elsewhere (WebAssembly included).
 swift_library(
     name = "SwiftProtoSQLSQLite",
     srcs = glob(["Sources/SwiftProtoSQLSQLite/*.swift"]),
@@ -53,7 +54,7 @@ swift_library(
     deps = [
         ":SwiftProtoSQL",
         ":foundation",
-        "@swift_sqlite//:SwiftSQLite",
+        "@swiftpkg_swift_sqlite//:SwiftSQLite",
     ],
 )
 
