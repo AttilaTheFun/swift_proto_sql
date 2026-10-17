@@ -1,5 +1,5 @@
 {
-  "originHash" : "414a3dbd436c53cc6a0c9505ee851401c9d019560091148671f387d6056b7ac6",
+  "originHash" : "7666944775c37271256aaf3ac0bf15f1f710e5ab4af834b5310ed2a88251e751",
   "pins" : [
     {
       "identity" : "postgres-nio",
@@ -132,7 +132,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AttilaTheFun/swift_sqlite.git",
       "state" : {
-        "revision" : "1dd8c7263f0059b6e74090e05b299854f3dabd02"
+        "revision" : "70f0c45d6d1fc46b5a07e3fac59094aacd062585"
       }
     }
   ],
