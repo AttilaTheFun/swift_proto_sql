@@ -30,7 +30,7 @@ public final class SQLiteDriver: SynchronousDatabaseDriver {
 
   public func execute(_ statement: SQLStatement) async throws -> [SQLRow] {
     do {
-      return try await database.withConnection { try Self.run(statement, on: $0) }
+      return try await database.perform { try Self.run(statement, on: $0) }
     } catch let error as SQLiteError {
       throw SQLError(error)
     }

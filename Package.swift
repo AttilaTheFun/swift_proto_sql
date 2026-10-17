@@ -14,7 +14,7 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.38.1"),
     .package(url: "https://github.com/vapor/postgres-nio.git", exact: "1.27.0"),
     // SQLite and its Swift layer; `from: "0.34.0"` once that is tagged.
-    .package(url: "https://github.com/AttilaTheFun/swift_sqlite.git", revision: "b4c9b4c96d92c31a9d489bd19db6ace0164396d5"),
+    .package(url: "https://github.com/AttilaTheFun/swift_sqlite.git", revision: "6a0c812495ea1151a3edb1dd9c7fba43f27b6d13"),
   ],
   targets: [
     .target(
