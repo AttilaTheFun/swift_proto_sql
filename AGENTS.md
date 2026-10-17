@@ -20,8 +20,9 @@ Isomer's examples (the todos app).
   SwiftPM graph `override_repo`s them onto it. The generated package
   repositories load rules_apple as `build_bazel_rules_apple`, rules_swift as
   `build_bazel_rules_swift` (MODULE.bazel declares both).
-- **Pins**: swift_sqlite by revision in Package.swift (and Package.resolved)
-  while 0.34 is a prerelease, `from: "0.34.0"` after.
+- **Pins**: swift_sqlite by version in Package.swift (`exact:`, its tag's
+  SwiftPM form, "0.34.0"; a prerelease may pin a revision). swift_sqlite is
+  the Visor agent's (it maintains it for visor) since 0.34.
 - Checks: `bazel test //...`, `tools/check-compile-failures.sh`, `swift test`;
   `tools/test-postgres.sh` against a disposable PostgreSQL;
   `tools/regenerate.sh` when the generator's output changes.
