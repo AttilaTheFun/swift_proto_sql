@@ -14,7 +14,7 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.38.1"),
     .package(url: "https://github.com/vapor/postgres-nio.git", exact: "1.27.0"),
     // SQLite and its Swift layer.
-    .package(url: "https://github.com/AttilaTheFun/swift_sqlite.git", exact: "0.34.0"),
+    .package(url: "https://github.com/AttilaTheFun/swift_sql.git", exact: "0.35.0"),
   ],
   targets: [
     .target(
@@ -22,7 +22,7 @@ let package = Package(
       dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),
     .target(
       name: "SwiftProtoSQLSQLite",
-      dependencies: ["SwiftProtoSQL", .product(name: "SwiftSQLite", package: "swift_sqlite")]),
+      dependencies: ["SwiftProtoSQL", .product(name: "SwiftSQL", package: "swift_sql")]),
     .target(
       name: "SwiftProtoSQLPostgres",
       dependencies: ["SwiftProtoSQL", .product(name: "PostgresNIO", package: "postgres-nio")]),

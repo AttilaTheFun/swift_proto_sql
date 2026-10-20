@@ -1,8 +1,8 @@
 import Foundation
 import SwiftProtoSQL
-import SwiftSQLite
+import SwiftSQL
 
-/// SQLite through SwiftSQLite (swift_sqlite): one connection, each statement
+/// SQLite through SwiftSQL (swift_sql): one connection, each statement
 /// run with it to itself. Async operations run off the caller's executor, and
 /// stop when their task is cancelled.
 public final class SQLiteDriver: SynchronousDatabaseDriver {
@@ -85,7 +85,7 @@ public final class SQLiteDriver: SynchronousDatabaseDriver {
 }
 
 extension SQLError {
-  /// SwiftSQLite's error as this module's: `.closed`, or the database's code
+  /// SwiftSQL's error as this module's: `.closed`, or the database's code
   /// (the primary one, as SQLite reports it without extended codes) and message.
   init(_ error: SQLiteError) {
     self = error.isClosed ? .closed : .database(code: error.code, message: error.message)

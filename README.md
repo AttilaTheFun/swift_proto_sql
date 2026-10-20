@@ -36,7 +36,7 @@ serialized payload. SQL identifiers are validated at generation time.
 ## Bazel
 
 Requires Bazel 9.1.1 (see `.bazelversion`) and Swift 6.2 or newer. SQLite comes from
-[swift_sqlite](https://github.com/AttilaTheFun/swift_sqlite) (`SwiftSQLite`): the
+[swift_sql](https://github.com/AttilaTheFun/swift_sql) (`SwiftSQL`): the
 system's on Apple platforms and built from the amalgamation everywhere else (Linux,
 Android, Windows, WebAssembly), so nothing needs installing. On macOS, use Xcode; on
 Linux, install a Swift toolchain and invoke Bazel with `CC=clang` (rules_swift requires a Clang
@@ -44,7 +44,7 @@ C/C++ toolchain). The development build was verified with Swift 6.4 on macOS.
 Dependencies are pinned in the repository's `MODULE.bazel` and in `Package.resolved`.
 
 This module is not in the Bazel Central Registry: add it with an override
-(root-only: an application repeats it). swift_sqlite is a Swift package,
+(root-only: an application repeats it). swift_sql is a Swift package,
 which comes through rules_swift_package_manager with the others below:
 
 ```starlark
@@ -56,7 +56,7 @@ git_override(
 )
 ```
 
-SwiftProtobuf, PostgresNIO and swift_sqlite come from SwiftPM through
+SwiftProtobuf, PostgresNIO and swift_sql come from SwiftPM through
 rules_swift_package_manager, under an extension of this module's own
 (`@swift_proto_sql//:extensions.bzl`). An application with a SwiftPM
 graph of its own points those package repositories at its graph, so there is
@@ -68,7 +68,7 @@ override_repo(
     proto_sql_deps,
     swiftpkg_postgres_nio = "swiftpkg_postgres_nio",
     swiftpkg_swift_protobuf = "swiftpkg_swift_protobuf",
-    swiftpkg_swift_sqlite = "swiftpkg_swift_sqlite",
+    swiftpkg_swift_sql = "swiftpkg_swift_sql",
 )
 ```
 
@@ -205,7 +205,7 @@ Values always use bound parameters. Identifiers are quoted independently.
 Use explicit database migrations when changing projections or constraints.
 
 Drivers, statements, rows, predicates, and generated repositories are `Sendable`.
-SwiftProtobuf supplies Sendable messages. The SQLite driver is a SwiftSQLite
+SwiftProtobuf supplies Sendable messages. The SQLite driver is a SwiftSQL
 `Database`: one connection behind its lock, each statement run with it to itself.
 Sync calls block the calling thread for the statement; async calls run off the
 caller's executor, and cancelling the task stops the statement under way. PostgreSQL
