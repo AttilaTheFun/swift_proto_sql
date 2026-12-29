@@ -67,3 +67,21 @@ swift_proto_sql_library(
     protos = [":naming_proto"],
     visibility = ["//visibility:public"],
 )
+
+proto_library(
+    name = "account_v2_proto",
+    srcs = ["account_v2.proto"],
+    deps = ["//proto/swift_proto_sql:options_proto"],
+)
+
+swift_proto_sql_library(
+    name = "account_v2",
+    api = "both",
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "AccountV2Proto",
+    protos = [":account_v2_proto"],
+    visibility = ["//visibility:public"],
+)

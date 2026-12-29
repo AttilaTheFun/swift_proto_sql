@@ -1,0 +1,33 @@
+load("@rules_swift//swift:swift_binary.bzl", "swift_binary")
+load("@rules_swift//swift:swift_test.bzl", "swift_test")
+
+# Killed by the test in the middle of a transaction.
+swift_binary(
+    name = "writer",
+    testonly = True,
+    srcs = ["Writer.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+        "-parse-as-library",
+    ],
+    deps = [
+        "//:SwiftProtoSQLSQLite",
+        "//Tests/Fixtures:account",
+    ],
+)
+
+swift_test(
+    name = "killed_transaction_tests",
+    srcs = ["KilledTransactionTests.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    data = [":writer"],
+    env = {"WRITER": "$(rootpath :writer)"},
+    deps = [
+        "//:SwiftProtoSQLSQLite",
+        "//Tests/Fixtures:account",
+    ],
+)

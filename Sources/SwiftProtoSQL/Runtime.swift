@@ -103,10 +103,27 @@ public struct SQLColumn<Record: SQLRecord, Value: SQLValueConvertible>: Sendable
   public func equals(_ value: Value) -> SQLPredicate<Record> {
     .init(node: .equal(name, value.sqlValue))
   }
+  /// Rows whose value is greater; never one that is NULL.
+  public func greaterThan(_ value: Value) -> SQLPredicate<Record> {
+    .init(node: .compare(name, ">", value.sqlValue))
+  }
+  /// Rows whose value is less; never one that is NULL.
+  public func lessThan(_ value: Value) -> SQLPredicate<Record> {
+    .init(node: .compare(name, "<", value.sqlValue))
+  }
+  public var ascending: SQLOrder<Record> { .init(column: name, descending: false) }
+  public var descending: SQLOrder<Record> { .init(column: name, descending: true) }
+}
+
+/// One column to order a selection by: `SQLColumns.revision.descending`.
+public struct SQLOrder<Record: SQLRecord>: Sendable {
+  let column: String
+  let descending: Bool
 }
 public struct SQLPredicate<Record: SQLRecord>: Sendable {
   indirect enum Node: Sendable {
     case equal(String, SQLValue)
+    case compare(String, String, SQLValue)
     case and(Node, Node)
     case or(Node, Node)
   }
@@ -120,6 +137,9 @@ public struct SQLPredicate<Record: SQLRecord>: Sendable {
         if value == .null { return "\(dialect.quote(name)) IS NULL" }
         bindings.append(value)
         return "\(dialect.quote(name)) = \(dialect.placeholder(bindings.count))"
+      case .compare(let name, let comparison, let value):
+        bindings.append(value)
+        return "\(dialect.quote(name)) \(comparison) \(dialect.placeholder(bindings.count))"
       case .and(let a, let b): return "(\(visit(a)) AND \(visit(b)))"
       case .or(let a, let b): return "(\(visit(a)) OR \(visit(b)))"
       }
@@ -137,7 +157,8 @@ public struct SQLRepository<Record: SQLRecord, Driver: DatabaseDriver>: Sendable
   private var key: String { d.quote(Record.sqlPrimaryKey) }
   private var payload: String { d.quote("_proto_payload") }
 
-  public func createTableStatement() -> SQLStatement {
+  public func createTableStatement() -> SQLStatement { createTableStatement(named: Record.sqlTable) }
+  func createTableStatement(named name: String) -> SQLStatement {
     var columns = Record.sqlColumns.map { column in
       let constraints =
         column.name == Record.sqlPrimaryKey
@@ -146,14 +167,17 @@ public struct SQLRepository<Record: SQLRecord, Driver: DatabaseDriver>: Sendable
       return "\(d.quote(column.name)) \(column.type.name(in: d))\(constraints)"
     }
     columns.append("\(payload) \(SQLColumnType.blob.name(in: d)) NOT NULL")
-    return SQLStatement("CREATE TABLE IF NOT EXISTS \(table) (\(columns.joined(separator: ", ")))")
+    return SQLStatement("CREATE TABLE IF NOT EXISTS \(d.quote(name)) (\(columns.joined(separator: ", ")))")
   }
   public func insertStatement(_ record: Record) throws -> SQLStatement {
+    try insertStatement(record, into: Record.sqlTable)
+  }
+  func insertStatement(_ record: Record, into name: String) throws -> SQLStatement {
     let values = try values(record)
     let columns = Record.sqlColumns.map { d.quote($0.name) } + [payload]
     let placeholders = values.indices.map { d.placeholder($0 + 1) }
     return SQLStatement(
-      "INSERT INTO \(table) (\(columns.joined(separator: ", "))) VALUES (\(placeholders.joined(separator: ", ")))",
+      "INSERT INTO \(d.quote(name)) (\(columns.joined(separator: ", "))) VALUES (\(placeholders.joined(separator: ", ")))",
       bindings: values)
   }
   public func updateStatement(_ record: Record) throws -> SQLStatement {
@@ -177,12 +201,20 @@ public struct SQLRepository<Record: SQLRecord, Driver: DatabaseDriver>: Sendable
   public func selectStatement(where predicate: SQLPredicate<Record>? = nil, limit: Int = 100) throws
     -> SQLStatement
   {
+    try selectStatement(where: predicate, orderBy: [], limit: limit)
+  }
+  /// Ordered by `order`, first column first; rows equal in all of them by primary key.
+  public func selectStatement(
+    where predicate: SQLPredicate<Record>? = nil, orderBy order: [SQLOrder<Record>],
+    limit: Int = 100
+  ) throws -> SQLStatement {
     guard limit > 0 else { throw SQLError.invalidLimit }
     var bindings: [SQLValue] = []
     let clause = predicate.map { " WHERE " + $0.render(d, bindings: &bindings) } ?? ""
     bindings.append(.integer(Int64(limit)))
+    let ordering = order.map { d.quote($0.column) + ($0.descending ? " DESC" : "") } + [key]
     return SQLStatement(
-      "SELECT \(payload) FROM \(table)\(clause) ORDER BY \(key) LIMIT \(d.placeholder(bindings.count))",
+      "SELECT \(payload) FROM \(table)\(clause) ORDER BY \(ordering.joined(separator: ", ")) LIMIT \(d.placeholder(bindings.count))",
       bindings: bindings)
   }
   private func values(_ record: Record) throws -> [SQLValue] {
@@ -209,6 +241,13 @@ public struct SQLRepository<Record: SQLRecord, Driver: DatabaseDriver>: Sendable
   {
     try decode(await driver.execute(selectStatement(where: predicate, limit: limit)))
   }
+  public func select(
+    where predicate: SQLPredicate<Record>? = nil, orderBy order: [SQLOrder<Record>],
+    limit: Int = 100
+  ) async throws -> [Record] {
+    try decode(
+      await driver.execute(selectStatement(where: predicate, orderBy: order, limit: limit)))
+  }
   @discardableResult public func update(_ record: Record) async throws -> Bool {
     try await !driver.execute(updateStatement(record)).isEmpty
   }
@@ -228,6 +267,12 @@ extension SQLRepository where Driver: SynchronousDatabaseDriver {
     -> [Record]
   {
     try decode(driver.executeSync(selectStatement(where: predicate, limit: limit)))
+  }
+  public func selectSync(
+    where predicate: SQLPredicate<Record>? = nil, orderBy order: [SQLOrder<Record>],
+    limit: Int = 100
+  ) throws -> [Record] {
+    try decode(driver.executeSync(selectStatement(where: predicate, orderBy: order, limit: limit)))
   }
   @discardableResult public func updateSync(_ record: Record) throws -> Bool {
     try !driver.executeSync(updateStatement(record)).isEmpty

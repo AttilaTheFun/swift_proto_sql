@@ -38,9 +38,12 @@ extension Example_Account: SwiftProtoSQL.SQLRecord {
         public func findSync(id: ID) throws -> Example_Account? { try storage.findSync(id: id) }
         public func select(where predicate: SwiftProtoSQL.SQLPredicate<Example_Account>? = nil, limit: Int = 100) async throws -> [Example_Account] { try await storage.select(where: predicate, limit: limit) }
         public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<Example_Account>? = nil, limit: Int = 100) throws -> [Example_Account] { try storage.selectSync(where: predicate, limit: limit) }
+        public func select(where predicate: SwiftProtoSQL.SQLPredicate<Example_Account>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<Example_Account>], limit: Int = 100) async throws -> [Example_Account] { try await storage.select(where: predicate, orderBy: order, limit: limit) }
+        public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<Example_Account>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<Example_Account>], limit: Int = 100) throws -> [Example_Account] { try storage.selectSync(where: predicate, orderBy: order, limit: limit) }
         @discardableResult public func update(_ record: Example_Account) async throws -> Bool { try await storage.update(record) }
         @discardableResult public func updateSync(_ record: Example_Account) throws -> Bool { try storage.updateSync(record) }
         @discardableResult public func delete(id: ID) async throws -> Bool { try await storage.delete(id: id) }
         @discardableResult public func deleteSync(id: ID) throws -> Bool { try storage.deleteSync(id: id) }
+        public func rebuildTableSync() throws where Driver: SwiftProtoSQL.TransactionalDatabaseDriver { try storage.rebuildTableSync() }
     }
 }

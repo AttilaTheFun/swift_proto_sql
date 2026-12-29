@@ -34,6 +34,7 @@ extension Example_AsyncAccount: SwiftProtoSQL.SQLRecord {
         public func insert(_ record: Example_AsyncAccount) async throws { try await storage.insert(record) }
         public func find(id: ID) async throws -> Example_AsyncAccount? { try await storage.find(id: id) }
         public func select(where predicate: SwiftProtoSQL.SQLPredicate<Example_AsyncAccount>? = nil, limit: Int = 100) async throws -> [Example_AsyncAccount] { try await storage.select(where: predicate, limit: limit) }
+        public func select(where predicate: SwiftProtoSQL.SQLPredicate<Example_AsyncAccount>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<Example_AsyncAccount>], limit: Int = 100) async throws -> [Example_AsyncAccount] { try await storage.select(where: predicate, orderBy: order, limit: limit) }
         @discardableResult public func update(_ record: Example_AsyncAccount) async throws -> Bool { try await storage.update(record) }
         @discardableResult public func delete(id: ID) async throws -> Bool { try await storage.delete(id: id) }
     }

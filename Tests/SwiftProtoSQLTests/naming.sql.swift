@@ -36,9 +36,12 @@ extension CustomOuter.Item: SwiftProtoSQL.SQLRecord {
         public func findSync(id: ID) throws -> CustomOuter.Item? { try storage.findSync(id: id) }
         public func select(where predicate: SwiftProtoSQL.SQLPredicate<CustomOuter.Item>? = nil, limit: Int = 100) async throws -> [CustomOuter.Item] { try await storage.select(where: predicate, limit: limit) }
         public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<CustomOuter.Item>? = nil, limit: Int = 100) throws -> [CustomOuter.Item] { try storage.selectSync(where: predicate, limit: limit) }
+        public func select(where predicate: SwiftProtoSQL.SQLPredicate<CustomOuter.Item>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<CustomOuter.Item>], limit: Int = 100) async throws -> [CustomOuter.Item] { try await storage.select(where: predicate, orderBy: order, limit: limit) }
+        public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<CustomOuter.Item>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<CustomOuter.Item>], limit: Int = 100) throws -> [CustomOuter.Item] { try storage.selectSync(where: predicate, orderBy: order, limit: limit) }
         @discardableResult public func update(_ record: CustomOuter.Item) async throws -> Bool { try await storage.update(record) }
         @discardableResult public func updateSync(_ record: CustomOuter.Item) throws -> Bool { try storage.updateSync(record) }
         @discardableResult public func delete(id: ID) async throws -> Bool { try await storage.delete(id: id) }
         @discardableResult public func deleteSync(id: ID) throws -> Bool { try storage.deleteSync(id: id) }
+        public func rebuildTableSync() throws where Driver: SwiftProtoSQL.TransactionalDatabaseDriver { try storage.rebuildTableSync() }
     }
 }
