@@ -1,7 +1,6 @@
 """swift_proto_sql: typed SQL repositories generated from annotated protobuf
 messages, with SQLite (through swift_sql) and PostgreSQL (PostgresNIO)
-drivers. Private; part of Logan's stack since 0.34, when it left isomer
-(where it was //swift_proto_sql from 0.14 to 0.33) for this repository again.
+drivers.
 """
 
 module(
