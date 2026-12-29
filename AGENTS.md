@@ -2,10 +2,10 @@
 
 Typed SQL repositories generated from annotated protobuf messages (a protoc
 plugin, `protoc-gen-swift-sql`, and its runtime), with SQLite and PostgreSQL
-drivers. Private. Isomer's `//swift_proto_sql` from 0.14 to 0.33 (its
-history continues here: `git log` runs through the fold and back out);
-its own repository again since 0.34, part of Logan's stack. Its consumer is
-the todos application (todos_isomer, out of Isomer's examples since 0.35).
+drivers. From 0.14 to 0.33 it was a directory of
+[Isomer](https://github.com/AttilaTheFun/isomer), and `git log` runs through
+those versions. The repository is public: nothing private goes in its files,
+commits or pull requests.
 
 - **SQLite goes through swift_sql** (`@swiftpkg_swift_sql//:SwiftSQL`:
   a Swift package only, public, AttilaTheFun/swift_sql, through this
@@ -21,8 +21,7 @@ the todos application (todos_isomer, out of Isomer's examples since 0.35).
   repositories load rules_apple as `build_bazel_rules_apple`, rules_swift as
   `build_bazel_rules_swift` (MODULE.bazel declares both).
 - **Pins**: swift_sql by version in Package.swift (`exact:`, its tag's
-  SwiftPM form, "0.35.0"; a prerelease may pin a revision). swift_sql is
-  the Visor agent's (it maintains it for visor) since 0.34.
+  SwiftPM form, "0.35.0"; a prerelease may pin a revision).
 - Checks: `bazel test //...`, `tools/check-compile-failures.sh`, `swift test`;
   `tools/test-postgres.sh` against a disposable PostgreSQL;
   `tools/regenerate.sh` when the generator's output changes.

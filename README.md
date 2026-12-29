@@ -1,8 +1,5 @@
 # swift_proto_sql
 
-A repository of its own again since 0.34 (it was Isomer's `//swift_proto_sql`
-from 0.14 to 0.33, whose history is here). Private.
-
 Typed SQL CRUD repositories generated from annotated protobuf messages for Swift 6.
 It uses `rules_swift`, `rules_swift_package_manager`, and
 **SwiftProtobufPluginLibrary**. SQLite supports synchronous and asynchronous APIs;
@@ -291,7 +288,7 @@ swift test
 
 SwiftPM is also supported for developing the runtime and generator. Its test
 fixtures and the generator's custom-option types are checked in. `regenerate.sh`
-rebuilds them with the pinned Bazel toolchain; CI checks that they stay current.
+rebuilds them with the pinned Bazel toolchain; run it whenever the generator's output changes.
 The Bazel integration test separately compiles and exercises freshly generated
 bindings in all three API modes.
 
@@ -308,10 +305,6 @@ with `--test_env=NAME`. The integration test recreates `async_accounts` in datab
 that test. SQLite, generator, naming, optional-presence, unknown-field, concurrent
 access, and compile-failure checks do not require a server.
 
-## Synced todo application
+## License
 
-Isomer's [`examples/todos`](https://github.com/AttilaTheFun/isomer/tree/main/examples/todos)
-is a working app on these repositories: a gRPC Swift 2 server over PostgreSQL (Podman Compose,
-built with `rules_oci`), a CLI, and one SwiftUI client on iOS, macOS, the web,
-Android, Linux and Windows, all sharing a durable SQLite outbox and a
-revision-based sync engine. See its README.
+swift_proto_sql is licensed under [Apache-2.0](LICENSE).
