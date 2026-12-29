@@ -5,7 +5,7 @@ import SwiftSQL
 /// SQLite through SwiftSQL (swift_sql): one connection, each statement
 /// run with it to itself. Async operations run off the caller's executor, and
 /// stop when their task is cancelled.
-public final class SQLiteDriver: SynchronousDatabaseDriver {
+public final class SQLiteDriver: TransactionalDatabaseDriver {
   public let dialect = SQLDialect.sqlite
   private let database: Database
 
@@ -31,6 +31,22 @@ public final class SQLiteDriver: SynchronousDatabaseDriver {
   public func execute(_ statement: SQLStatement) async throws -> [SQLRow] {
     do {
       return try await database.perform { try Self.run(statement, on: $0) }
+    } catch let error as SQLiteError {
+      throw SQLError(error)
+    }
+  }
+
+  // `body`'s own operations take the database's lock again on this thread (it is recursive),
+  // so they run on the connection the transaction is open on.
+  @discardableResult
+  public func transactionSync<T>(_ body: () throws -> T) throws -> T {
+    try Self.translating { try database.transaction(.immediate) { _ in try body() } }
+  }
+
+  @discardableResult
+  public func transaction<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
+    do {
+      return try await database.perform { try $0.transaction(.immediate) { _ in try body() } }
     } catch let error as SQLiteError {
       throw SQLError(error)
     }

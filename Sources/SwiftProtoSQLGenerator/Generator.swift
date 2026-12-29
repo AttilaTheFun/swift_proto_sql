@@ -218,6 +218,11 @@ public struct SQLGenerator: CodeGenerator {
         "select", "where predicate: SwiftProtoSQL.SQLPredicate<\(model)>? = nil, limit: Int = 100",
         "where: predicate, limit: limit", " -> [\(model)]", false
       ),
+      (
+        "select",
+        "where predicate: SwiftProtoSQL.SQLPredicate<\(model)>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<\(model)>], limit: Int = 100",
+        "where: predicate, orderBy: order, limit: limit", " -> [\(model)]", false
+      ),
       ("update", "_ record: \(model)", "record", " -> Bool", true),
       ("delete", "id: ID", "id: id", " -> Bool", true),
     ]
@@ -231,6 +236,10 @@ public struct SQLGenerator: CodeGenerator {
         result +=
           "\n        \(attr)\(a) func \(name)Sync(\(args)) throws\(returns) { try storage.\(name)Sync(\(call)) }"
       }
+    }
+    if mode != "async" {
+      result +=
+        "\n        \(a) func rebuildTableSync() throws where Driver: SwiftProtoSQL.TransactionalDatabaseDriver { try storage.rebuildTableSync() }"
     }
     result += "\n    }\n}\n\n"
     return result

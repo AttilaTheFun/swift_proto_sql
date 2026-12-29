@@ -1,0 +1,18 @@
+syntax = "proto3";
+package example.v2;
+import "swift_proto_sql/options.proto";
+
+// example.Account as a later version of an application has it: `revision` new, `email` no
+// longer unique, `avatar` stored without a column.
+message Account {
+  option (swift_proto_sql.table) = { name: "accounts" };
+  string id = 1 [(swift_proto_sql.column) = { primary_key: true }];
+  string email = 2 [(swift_proto_sql.column) = {}];
+  optional string display_name = 3 [(swift_proto_sql.column) = {}];
+  int64 balance = 4 [(swift_proto_sql.column) = {}];
+  bool active = 5 [(swift_proto_sql.column) = {}];
+  bytes avatar = 6;
+  repeated string tags = 7;
+  map<string, string> metadata = 8;
+  int64 revision = 11 [(swift_proto_sql.column) = {}];
+}

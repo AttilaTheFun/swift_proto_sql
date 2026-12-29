@@ -9,8 +9,9 @@ It uses `rules_swift`, `rules_swift_package_manager`, and
 PostgreSQL supports asynchronous APIs through PostgresNIO.
 
 This is an initial implementation: protobuf payload storage, projected scalar
-columns, typed equality predicates, and CRUD. It does not yet implement relations,
-joins, migrations, composite keys, automatic IDs, or multi-operation transactions.
+columns, typed predicates and ordering, and CRUD; with SQLite, also transactions,
+migrations and number sequences. It does not yet implement relations, joins or
+composite keys.
 
 ## Annotate a message
 
@@ -185,6 +186,50 @@ try await withThrowingTaskGroup(of: Void.self) { group in
 Use a running `PostgresClient`; queries cannot make progress without its `run()`
 task. The driver never owns or shuts down an application-provided pool.
 
+## Transactions, numbers and migrations (SQLite)
+
+`SQLiteDriver` is a `TransactionalDatabaseDriver`. Every `Sync` operation made with
+the driver inside `transactionSync` belongs to the transaction: committed together
+when the closure returns, undone together when it throws. The database is locked for
+writing from the start, so what the closure reads can't change before it writes.
+`transaction` is the same off the caller's executor. A transaction inside another is
+undone by itself. Let errors leave the closure rather than going on after one.
+
+```swift
+let numbers = SQLSequence("tickets", driver: driver)
+try driver.transactionSync {
+    ticket.id = try numbers.nextSync()     // 1, 2, 3…; never given twice
+    try tickets.insertSync(ticket)
+    try history.insertSync(event)
+}
+let changed = try tickets.selectSync(
+    where: Example_Ticket.SQLColumns.revision.greaterThan(seen),
+    orderBy: [Example_Ticket.SQLColumns.revision.ascending])
+```
+
+A number taken in a transaction that is rolled back is given again. After importing
+records with their numbers, `reserveSync(through:)` keeps those from being given.
+
+`migrateSync` brings a database to the application's current tables. Each migration
+runs once in a database; all that are due run in one transaction, so a failed upgrade
+leaves the database as it was. Never rename, reorder or remove a released one. A
+database a newer version made is refused with `SQLMigrationError.unexpectedHistory`.
+
+```swift
+try driver.migrateSync([
+    SQLMigration("tickets") { try Example_Ticket.Repository(driver: $0).createTableSync() },
+    // `revision` got a column:
+    SQLMigration("tickets have a revision") {
+        try Example_Ticket.Repository(driver: $0).rebuildTableSync()
+    },
+])
+```
+
+`rebuildTableSync` makes a table again as its message is now annotated and writes
+every column from the payloads. Indexes and triggers made by hand go with the old
+table; make them again after it. Tables whose names start with `_swift_proto_sql_`
+are this library's.
+
 ## Storage and concurrency
 
 Each row has a `_proto_payload` BLOB (SQLite) or BYTEA (PostgreSQL), plus the
@@ -201,8 +246,8 @@ in this version; explicitly projecting them is a generation error. This avoids
 silently truncating unsigned values or inventing relational semantics.
 
 Values always use bound parameters. Identifiers are quoted independently.
-`createTable` only creates missing tables; it does not alter existing schemas.
-Use explicit database migrations when changing projections or constraints.
+`createTable` only creates missing tables; it does not alter existing schemas:
+use migrations (below) when changing projections or constraints.
 
 Drivers, statements, rows, predicates, and generated repositories are `Sendable`.
 SwiftProtobuf supplies Sendable messages. The SQLite driver is a SwiftSQL

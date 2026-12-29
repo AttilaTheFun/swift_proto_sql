@@ -24,7 +24,9 @@ extension Example_SyncAccount: SwiftProtoSQL.SQLRecord {
         public func insertSync(_ record: Example_SyncAccount) throws { try storage.insertSync(record) }
         public func findSync(id: ID) throws -> Example_SyncAccount? { try storage.findSync(id: id) }
         public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<Example_SyncAccount>? = nil, limit: Int = 100) throws -> [Example_SyncAccount] { try storage.selectSync(where: predicate, limit: limit) }
+        public func selectSync(where predicate: SwiftProtoSQL.SQLPredicate<Example_SyncAccount>? = nil, orderBy order: [SwiftProtoSQL.SQLOrder<Example_SyncAccount>], limit: Int = 100) throws -> [Example_SyncAccount] { try storage.selectSync(where: predicate, orderBy: order, limit: limit) }
         @discardableResult public func updateSync(_ record: Example_SyncAccount) throws -> Bool { try storage.updateSync(record) }
         @discardableResult public func deleteSync(id: ID) throws -> Bool { try storage.deleteSync(id: id) }
+        public func rebuildTableSync() throws where Driver: SwiftProtoSQL.TransactionalDatabaseDriver { try storage.rebuildTableSync() }
     }
 }
