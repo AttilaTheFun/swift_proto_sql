@@ -12,7 +12,7 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.38.1"),
-    .package(url: "https://github.com/vapor/postgres-nio.git", exact: "1.27.0"),
+    .package(url: "https://github.com/vapor/postgres-nio.git", from: "1.27.0"),
     // SQLite and its Swift layer.
     .package(url: "https://github.com/AttilaTheFun/swift_sql.git", exact: "0.35.0"),
   ],
